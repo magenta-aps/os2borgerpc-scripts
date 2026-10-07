@@ -24,9 +24,15 @@ if get_os2borgerpc_config os2_product | grep --quiet kiosk; then
   exit 1
 fi
 
+# Separates the programmatic value from the text description
+get_value_from_option() {
+  echo "$1" | cut --delimiter ":" --fields 1
+}
+
 STARTPAGE="$1"
 ADDITIONAL_PAGES="$2"
 DEFAULT_SEARCH_ENGINE="$3"
+POLICY_LOCKDOWN_LEVEL=$(get_value_from_option "${4:-2}")
 
 POLICY_DIR="/etc/firefox/policies"
 POLICY_FILE="$POLICY_DIR/policies.json"
@@ -145,6 +151,32 @@ else
   printf "%s\n" "Invalid default search engine selected. Exiting." && exit 1
 fi
 
+if [ "$POLICY_LOCKDOWN_LEVEL" = "1" ]; then
+  LOCKDOWN_POLICIES=""
+  FIREFOX_HOME_LOCK="false"
+else
+  FIREFOX_HOME_LOCK="true"
+  LOCKDOWN_POLICIES="$(cat << EOF
+    "BlockAboutAddons": true,
+    "BlockAboutConfig": true,
+    "BlockAboutProfiles": true,
+    "BlockAboutSupport": true,
+    "DisableDeveloperTools": true,
+    "DisableFirefoxAccounts": true,
+    "DisableFormHistory": true,
+    "DisableProfileImport": true,
+    "InstallAddonsPermission": {
+      "Default": false
+    },
+    "OfferToSaveLogins": false,
+    "OfferToSaveLoginsDefault": false,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "PasswordManagerEnabled": false,
+    "SanitizeOnShutdown": true,
+EOF
+)"
+fi
 
 # Disabling the builtin PDF viewer since Princh report it results in bad colours when printing
 # The rest is generally to lock down settings, disable data persistence and remove ads/sponsorships
@@ -152,15 +184,7 @@ fi
 cat << EOF > "$POLICY_FILE"
 {
   "policies": {
-    "BlockAboutAddons": true,
-    "BlockAboutConfig": true,
-    "BlockAboutProfiles": true,
-    "BlockAboutSupport": true,
     "DisableBuiltinPDFViewer": true,
-    "DisableDeveloperTools": true,
-    "DisableFirefoxAccounts": true,
-    "DisableFormHistory": true,
-    "DisableProfileImport": true,
     "EnableTrackingProtection": {
       "Cryptomining": true,
       "Fingerprinting": true,
@@ -171,7 +195,7 @@ cat << EOF > "$POLICY_FILE"
       "SponsoredTopSites": false,
       "Pocket": false,
       "SponsoredPocket": false,
-      "Locked": true
+      "Locked": $FIREFOX_HOME_LOCK
     },
     "Handlers": {
       "extensions": {
@@ -187,19 +211,11 @@ cat << EOF > "$POLICY_FILE"
       $PAGES_STRING
       "StartPage": "homepage"
     },
-    "InstallAddonsPermission": {
-      "Default": false
-    },
-    "OfferToSaveLogins": false,
-    "OfferToSaveLoginsDefault": false,
-    "OverrideFirstRunPage": "",
-    "OverridePostUpdatePage": "",
-    "PasswordManagerEnabled": false,
     "Preferences": {
       "datareporting.policy.dataSubmissionPolicyBypassNotification": true
     },
     "RequestedLocales": "$LOCALE",
-    "SanitizeOnShutdown": true,
+$LOCKDOWN_POLICIES
 $SEARCH_ENGINE_TEXT
   }
 }

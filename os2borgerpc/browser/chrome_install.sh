@@ -19,8 +19,14 @@ if get_os2borgerpc_config os2_product | grep --quiet kiosk; then
   exit 1
 fi
 
+# Separates the programmatic value from the text description
+get_value_from_option() {
+  echo "$1" | cut --delimiter ":" --fields 1
+}
+
 INSTALL="$1"
 DEFAULT_SEARCH_ENGINE="$2"
+POLICY_LOCKDOWN_LEVEL=$(get_value_from_option "${3:-2}")
 
 export DEBIAN_FRONTEND=noninteractive
 SKELETON=".skjult"
@@ -81,7 +87,16 @@ setup_policies() {
     sed --in-place "s@/usr/share/applications/@@" $GLOBAL_MIME_FILE
   fi
 
-  cat > "$POLICY" << END
+  if [ "$POLICY_LOCKDOWN_LEVEL" = "1" ]; then
+    cat > "$POLICY" << END
+{
+    "MetricsReportingEnabled": false,
+    "PrivacySandboxPromptEnabled": false,
+    "PrivacySandboxSiteEnabledAdsEnabled": false
+}
+END
+  else
+    cat > "$POLICY" << END
 {
     "AutofillAddressEnabled": false,
     "AutofillCreditCardEnabled": false,
@@ -120,6 +135,7 @@ setup_policies() {
     ]
 }
 END
+  fi
 
   # This entire policy file is overwritten if you later run the script to change the homepage
   # We set it here too so all machines have a startpage set, to prevent someone from manually setting the homepage to
