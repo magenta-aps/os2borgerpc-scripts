@@ -53,7 +53,7 @@ Eksempel:
 EOF
 )
 
-set -e
+set -ex
 
 if [ "$INSTALL" = "True" ]; then
     echo "Installing Synaptics Displaylink debian package '$DEB_PACKAGE_DRIVER'"
@@ -69,6 +69,7 @@ if [ "$INSTALL" = "True" ]; then
     apt-get -qq --yes install --fix-broken "$TMP_DEB_KEYRING"
     apt-get -qq update
     apt-get -qq --yes install --fix-broken $DEB_PACKAGE_DRIVER
+    # For manual verification / debugging:
     apt-cache policy $DEB_PACKAGE_KEYRING $DEB_PACKAGE_DRIVER
 
     rm --recursive --force "$TMP_DIR"
@@ -76,9 +77,12 @@ if [ "$INSTALL" = "True" ]; then
 elif [ "$INSTALL" = "False" ]; then
     echo "Removing Synaptics Displaylink debian package '$DEB_PACKAGE_DRIVER'"
 
-    apt-get -qq --yes remove $DEB_PACKAGE_KEYRING $DEB_PACKAGE_DRIVER
+    # These two will fail if secure boot was enabled - suppress that and continue
+    apt-get -qq --yes remove $DEB_PACKAGE_KEYRING $DEB_PACKAGE_DRIVER || true
+    dpkg --configure -a || true
+    apt-get -qq --yes autoremove
+    # For manual verification / debugging:
     apt-cache policy $DEB_PACKAGE_KEYRING $DEB_PACKAGE_DRIVER
-
 else
     echo "ERROR script expected argument True|False, but got '$INSTALL'"
     echo ""
