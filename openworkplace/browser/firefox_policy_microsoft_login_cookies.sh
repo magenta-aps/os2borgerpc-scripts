@@ -23,7 +23,7 @@ if [ "$ACTIVATE" = "True" ]; then
   if ! grep --quiet "AllowSession" $FIREFOX_POLICIES; then
     # We add it as one line to make it easier to remove
     # The backslashes are for indexing
-    sed --in-place "/BlockAboutSupport/a \
+    sed --in-place "/DisableBuiltinPDFViewer/a \
     \ \ \ \ \"Cookies\": {\"AllowSession\": [\"https://login.microsoftonline.com\"]}," $FIREFOX_POLICIES
   fi
 else
