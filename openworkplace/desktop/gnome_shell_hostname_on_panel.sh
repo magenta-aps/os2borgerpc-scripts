@@ -34,8 +34,9 @@ GNOME_EXT_DIR="/usr/share/gnome-shell/extensions/$GNOME_EXT_UUID"
 GNOME_EXT_VERSION="3"
 GNOME_EXT_ZIP_FILE="hostname-on-panelcasadasereia.net.v$GNOME_EXT_VERSION.shell-extension.zip"
 GNOME_EXT_ZIP_URL="https://extensions.gnome.org/extension-data/$GNOME_EXT_ZIP_FILE"
+DESKTOP_FILE="gnome-shell-hostname-on-panel.desktop"
 
-INSTALL_USERS=".skjult superuser" # Openworkplace PC installation
+INSTALL_USERS=".skjult superuser" # OpenWorkplace PC installation
 # INSTALL_USERS="$USER" # only for local testing, comment out
 
 if [ "$INSTALL" = "True" ]; then
@@ -54,7 +55,7 @@ if [ "$INSTALL" = "True" ]; then
     chmod 664 "$GNOME_EXT_DIR/metadata.json"
 
     for INSTALL_USER in $INSTALL_USERS; do
-        GNOME_AUTO_FILE="/home/$INSTALL_USER/.config/autostart/gnome-shell-hostname-on-panel.desktop"
+        GNOME_AUTO_FILE="/home/$INSTALL_USER/.config/autostart/$DESKTOP_FILE"
 
         # gnome-extensions enable $GNOME_EXT_UUID does not work here, use autostart file
         mkdir --parents "$(dirname "$GNOME_AUTO_FILE")"
@@ -69,12 +70,12 @@ EOF
 elif [ "$INSTALL" = "False" ]; then
     echo "Removing Gnome Shell Extension '$GNOME_EXT_UUID'"
 
-    rm --recursive --force $GNOME_EXT_DIR /home/user/.config/autostart/gnome-shell-hostname-on-panel.desktop
+    rm --recursive --force $GNOME_EXT_DIR
+    # Extra caution because this is a dangerous operation
+    if [ -n "$DESKTOP_FILE" ]; then
+      find /home -name "$DESKTOP_FILE" | grep .config/autostart | xargs --no-run-if-empty rm --force
+    fi
 
-    for INSTALL_USER in $INSTALL_USERS; do
-        GNOME_AUTO_FILE="/home/$INSTALL_USER/.config/autostart/gnome-shell-hostname-on-panel.desktop"
-        rm --force "$GNOME_AUTO_FILE"
-    done
 else
     echo "Script '$0' expected first argument INSTALL=True|False, but got '$1'";
     exit 1
