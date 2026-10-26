@@ -13,9 +13,7 @@ ACTION=$1
 export DEBIAN_FRONTEND=noninteractive
 
 DESCRIPTION=$(cat <<EOF
-Aktiver simpele firewall regler med UFW Uncomplicated Firewall
-
-UFW er et kommando til administration af netfilter firewallregler på en Linux computer.
+Aktiver simpele firewall regler
 
 Script har disse to muligheder, som køres uden yderlige parametre:
 
@@ -33,7 +31,7 @@ Parametre:
 
 Konfigurationer i adminportalen:
 
- - security_ufw : 'Status: enabled', 'Status: disabled'
+ - security_ufw : 'Status: active', 'Status: inactive'
 
 Mere info:
 
@@ -52,7 +50,12 @@ if ! which ufw; then
 fi
 
 set_and_send_config_security_ufw() {
-    UFW_STATUS="$(ufw status verbose)"
+    # Force to uniform english output with C locale
+    #
+    # 'Status: inactive'
+    # 'Status: active'
+
+    UFW_STATUS="$(LC_ALL=C ufw status)"
     set_os2borgerpc_config security_ufw "${UFW_STATUS}"
     os2borgerpc_push_config_keys --read-only security_ufw
 }
