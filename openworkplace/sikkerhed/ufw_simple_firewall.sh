@@ -13,9 +13,9 @@ ACTION=$1
 export DEBIAN_FRONTEND=noninteractive
 
 DESCRIPTION=$(cat <<EOF
-Aktiver simpele firewall regler
+Aktivér standard firewall regler
 
-Script har disse to muligheder, som køres uden yderlige parametre:
+Scriptet har disse to muligheder, som køres uden yderlige parametre:
 
  - True: installerer ufw med standard konfigurationen deny (incoming), allow (outgoing), deny (routed).
    og tænder firewall med disse, eller med tidligere konfigurerede ekstra regler.
@@ -27,7 +27,7 @@ Scriptet sender de aktuelle firewall regler til admin portalen i PC'ens konfigur
 
 Parametre:
 
-  ACTION = True | False
+  Aktivér = True | False
 
 Konfigurationer i adminportalen:
 
