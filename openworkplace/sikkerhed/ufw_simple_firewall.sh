@@ -17,15 +17,12 @@ Aktiver simpele firewall regler med UFW Uncomplicated Firewall
 
 UFW er et kommando til administration af netfilter firewallregler på en Linux computer.
 
-Den simplest mulige brug af dette script er disse to muligheder, som køres uden yderlige parametre:
+Script har disse to muligheder, som køres uden yderlige parametre:
 
  - True: installerer ufw med standard konfigurationen deny (incoming), allow (outgoing), deny (routed).
    og tænder firewall med disse, eller med tidligere konfigurerede ekstra regler.
 
  - False: slukker firewall, men beholder eksisterende regler uforandret.
-
-Scriptet kan både bruges til simple og komplekse firewall-konfigurationer, detaljerne kan findes i
-UFW manualsider.
 
 Scriptet afslutter med at kalde 'ufw status verbose' for at man kan se de aktuelle firewall regler, disse bliver
 sendt til admin portalen i PC'ens konfiguration i feltet 'security_ufw'.
@@ -47,7 +44,7 @@ EOF
 
 # Needed packages
 if ! which ufw; then
-    apt-get update > /dev/null
+    apt-get --qq update
     apt-get --qq --yes install ufw
     ufw default deny incoming
     ufw default deny routed
