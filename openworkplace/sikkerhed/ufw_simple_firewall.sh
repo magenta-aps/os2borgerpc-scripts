@@ -22,8 +22,8 @@ Script har disse to muligheder, som køres uden yderlige parametre:
 
  - False: slukker firewall, men beholder eksisterende regler uforandret.
 
-Scriptet afslutter med at kalde 'ufw status verbose' for at man kan se de aktuelle firewall regler, disse bliver
-sendt til admin portalen i PC'ens konfiguration i feltet 'security_ufw'.
+Scriptet sender de aktuelle firewall regler til admin portalen i PC'ens konfiguration i feltet
+'security_firewall'.
 
 Parametre:
 
@@ -31,7 +31,7 @@ Parametre:
 
 Konfigurationer i adminportalen:
 
- - security_ufw : 'Status: active', 'Status: inactive'
+ - security_firewall : 'Status: active', 'Status: inactive'
 
 Mere info:
 
@@ -49,35 +49,35 @@ if ! which ufw; then
     ufw default allow outgoing
 fi
 
-set_and_send_config_security_ufw() {
+set_and_send_config_security_firewall() {
     # Force to uniform english output with C locale
     #
     # 'Status: inactive'
     # 'Status: active'
 
     UFW_STATUS="$(LC_ALL=C ufw status)"
-    set_os2borgerpc_config security_ufw "${UFW_STATUS}"
-    os2borgerpc_push_config_keys --read-only security_ufw
+    set_os2borgerpc_config security_firewall "${UFW_STATUS}"
+    os2borgerpc_push_config_keys --read-only security_firewall
 }
 
 case "${ACTION}" in
     True)
         # force user input y=yes to avoid hanging script
         if echo "y" | ufw enable ; then
-            set_and_send_config_security_ufw
+            set_and_send_config_security_firewall
         else
             echo "ERROR: ufw enable"
-            set_and_send_config_security_ufw
+            set_and_send_config_security_firewall
             exit 1
         fi
 	;;
     False)
 	# force user input y=yes to avoid hanging script
         if echo "y" | ufw disable; then
-            set_and_send_config_security_ufw
+            set_and_send_config_security_firewall
         else
             echo "ERROR: ufw disable"
-            set_and_send_config_security_ufw
+            set_and_send_config_security_firewall
             exit 1
         fi
 	;;
