@@ -387,7 +387,7 @@ if [ -f "$LOGOUT_TIMER_CONF_OLD" ]; then
   rm --force $EXTENSION_ACTIVATION_DESKTOP_FILE $OLD_EXTENSION_ACTIVATION_DESKTOP_FILE "/usr/share/os2borgerpc/logout_timer.conf" "/usr/share/os2borgerpc/bin/logout_timer_visual.sh"
   wget $EXTENSION_GIT_URL
   unzip main.zip
-  os2borgerpc-gnome-extensions-main/install.sh $NEW_EXTENSION_NAME true
+  os2borgerpc-gnome-extensions-main/install.sh True $NEW_EXTENSION_NAME
   rm --recursive main.zip os2borgerpc-gnome-extensions-main
   cat << EOF > $LOGOUT_TIMER_CONF_NEW
 {
