@@ -57,7 +57,7 @@ GRACE_PERIOD="30" # The root timer has this added to it, to be more certain that
 
 # EXTENSION ADDITIONAL SETTINGS:
 REPO_NAME="os2borgerpc-gnome-extensions"
-BRANCH=71476_updates_gnome_install_sh  # TODO: Just while testing!
+BRANCH=main
 EXTENSION_GIT_URL=https://github.com/magenta-aps/$REPO_NAME/archive/refs/heads/${BRANCH}.zip
 
 if [ "$(lsb_release --release --short | cut --delimiter '.' --fields 1)" -lt 24 ]; then
@@ -67,7 +67,7 @@ else
 fi
 
 # CLEANUP AFTER PREVIOUS RUNS OF THIS SCRIPT
-rm --force /usr/share/os2borgerpc/logout_timer.conf /usr/share/os2borgerpc/bin/logout_timer_visual.sh /home/$SHADOW/.config/autostart/logout-timer_user.desktop logout-timer-user.desktop
+rm --force /usr/share/os2borgerpc/logout_timer.conf /usr/share/os2borgerpc/bin/logout_timer_visual.sh /home/$SHADOW/.config/autostart/logout-timer_user.desktop /home/$SHADOW/.config/autostart/logout-timer-user.desktop
 # - This next line is handled in LOGOUT_TIMER_SESSION_CLEANUP_FILE instead
 sed --in-place "/pkill -f $(basename $LOGOUT_TIMER_ACTUAL)/d" $SESSION_CLEANUP_FILE
 sed --in-place "/pkill -f logout_timer_visual.sh/d" $SESSION_CLEANUP_FILE
