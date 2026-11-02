@@ -30,7 +30,6 @@ POLICY_LOCKDOWN_LEVEL=$(get_value_from_option "${3:-2}")
 
 export DEBIAN_FRONTEND=noninteractive
 SKELETON=".skjult"
-BROWSER_HOME="/home/$SKELETON/.config/google-chrome"
 
 ### START SHARED BLOCK BETWEEN CHROMIUM BROWSERS: CHROMIUM, CHROME ###
 setup_policies() {
@@ -255,25 +254,73 @@ DESKTOP_FILE_PATH_2=/home/$SKELETON/$DESKTOP/google-chrome.desktop
 DESKTOP_FILE_PATH_3=/home/$SKELETON/.config/autostart/chrome.desktop
 FILES="$DESKTOP_FILE_PATH_1 $DESKTOP_FILE_PATH_2 $DESKTOP_FILE_PATH_3"
 
-PACKAGE="google-chrome-stable"
+DEBIAN_PACKAGE="google-chrome-stable"
+DEBIAN_PACKAGE_FILE="google-chrome-stable_current_amd64.deb"
+DEBIAN_PACKAGE_URL="https://dl.google.com/linux/direct/$DEBIAN_PACKAGE_FILE"
+
+clean_up_old_trusted_google_stuff() {
+    # Clean-up after old apt-key trusted keyring install
+    # remove Chrome Google keys from various old places they have spread
+
+    # remove trusted google keys from standard location
+    rm --force /etc/apt/trusted.gpg.d/google-chrome.gpg
+
+    # remove trusted google keys from depreciated location
+    DEPRECIATED_TRUSTED_GPG=/etc/apt/trusted.gpg
+    if [ -f "$DEPRECIATED_TRUSTED_GPG" ]; then
+        DEPRECIATED_TRUSTED_FINGERPRINTS=$(gpg --no-default-keyring --keyring "$DEPRECIATED_TRUSTED_GPG" --with-colons --list-keys | awk -F: '/^pub:/ {getline; print $10}' )
+        GOOGLE_KEY="EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
+
+        if [ "$DEPRECIATED_TRUSTED_FINGERPRINTS" = "$GOOGLE_KEY" ]; then
+            # there is only one key in the deprecated trust file, and it's Googles own
+            rm --force "$DEPRECIATED_TRUSTED_GPG" "${DEPRECIATED_TRUSTED_GPG}~"
+        elif echo "$DEPRECIATED_TRUSTED_FINGERPRINTS" | grep --quite "$GOOGLE_KEY"; then
+            # there are other keys in the trust file, remove only Google's if it exists
+            gpg --no-default-keyring --keyring "$DEPRECIATED_TRUSTED_GPG" --batch --yes --delete-keys "$GOOGLE_KEY"
+        fi
+    fi
+
+    # Chrome Google apt sources can be in old places too
+    rm --force /etc/apt/sources.list.d/google-chrome.list
+
+    # Chrome Google debian packages caches previous installations here, removing the file
+    # does create a fresh /etc/apt/sources.list.d/google-chrome.list during deb package install
+    rm --force /etc/default/google-chrome
+}
+
+clean_up_old_trusted_google_stuff
+
+# Update packages, if the package manager is in an inconsistent state, fix that first
+apt-get -qq update
+apt-get -qq --yes install --fix-broken
 
 if [ "$INSTALL" = "True" ]; then
 
-  wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key add -
-  echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
-  apt-get -qq update
-  # If the package manager is in an inconsistent state fix that first
-  apt-get -qq --yes install --fix-broken
-  apt-get -qq --yes install $PACKAGE
+  # downloading and installing debian package directly from google distribution
+  wget "$DEBIAN_PACKAGE_URL"
+  # must force ' --reinstall', otherwise an existing deb package is not re-configured
+  # this is needed to place /etc/apt/sources.list.d/google-chrome.sources
+  apt-get -qq --yes install --reinstall "./$DEBIAN_PACKAGE_FILE" # notice: './' forces file system package install
+  rm --force "$DEBIAN_PACKAGE_FILE"
+  apt-get -qq update # Google Chrome package installs also signed sources for usual upgrades
 
   setup_policies
 
   # 2026-08: Prevent popup on first run about a service agreement related to AVC:
-  #          https://www.google.com/chrome/terms/
-  #          Unfortunately it appears like there's no enterprise policy for this,
-  #          yet, which would be better
-  mkdir --parents "$BROWSER_HOME"
-  touch "$BROWSER_HOME/EULA Accepted"
+  # https://www.google.com/chrome/terms/
+  # Unfortunately it appears like there's no enterprise policy for this yet, which would be better.
+  # Users created after this script did run last time, will get an popup.
+  for HOME_USER in /home/* ; do
+      USER=$(echo "$HOME_USER" | cut -d '/' -f 3)
+      if [ "$SKELETON" = "$USER" ]; then
+          mkdir --parents "/home/$USER/.config/google-chrome"
+          touch "/home/$USER/.config/google-chrome/EULA Accepted"
+      elif getent passwd "$USER"; then # change only existing users home directory
+          mkdir --parents "/home/$USER/.config/google-chrome"
+          touch "/home/$USER/.config/google-chrome/EULA Accepted"
+          chown --recursive "${USER}:${USER}" "/home/$USER/.config"
+      fi
+  done
 
   # Chrome: Disable its own check for updates
   # It would be more elegant to control this via a policy, but unfortunately that does not seem to be possible currently
@@ -283,8 +330,26 @@ if [ "$INSTALL" = "True" ]; then
   # shellcheck disable=SC2086 # We want to split the files back into separate arguments
   add_to_desktop_files "--simulate-outdated-no-au='Tue, 31 Dec 2099 23:59:59 GMT'" $FILES
   dconf update # Extra insurance that the change takes effect
+
+  apt-cache policy google-chrome-stable # write google apt state in log
 else
-  # Not removing the policies because Chromium may use them, and rerunning Chrome - Install overwrites them anyway.
-  apt-get -qq --yes remove $PACKAGE
-  rm --force --recursive "$BROWSER_HOME"
+  # Not removing the policies because Chromium may use them, and rerunning Chrome install overwrites them
+  apt-get -qq --yes remove "$DEBIAN_PACKAGE"
+
+  # Clean up local config for Google Chrome
+  for HOME_USER in /home/* ; do
+      USER=$(echo "$HOME_USER" | cut -d '/' -f 3)
+      if [ "$SKELETON" = "$USER" ]; then
+          rm --force --recursive "/home/$USER/.config/google-chrome"
+      elif getent passwd "$USER"; then # clean only existing users home directory
+          rm --force --recursive "/home/$USER/.config/google-chrome"
+      fi
+  done
+
+  # make sure that Google Chrome debian installed package has removed APT sources and keys as well
+  rm --force /etc/apt/sources.list.d/google-chrome.sources  /usr/share/keyrings/google-chrome.gpg /etc/default/google-chrome
+
+  # update sources list without removed Google apt repositories
+  apt-get -qq update
+  apt-cache policy google-chrome-stable # write google apt state in log
 fi
