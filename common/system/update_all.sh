@@ -35,6 +35,11 @@ fi
 # Stop Debconf from doing anything
 export DEBIAN_FRONTEND=noninteractive
 
+# In rare cases, apt-get update can fail because the package lists are incorrectly configured
+# This problem can sometimes be fixed by running apt-get clean before apt-get update
+# If the command fails, we continue anyway, in case the later error handling fixes the problem
+apt-get -qq --yes clean || true
+
 # Update apt packages
 apt-get -qq update # Resync the local package index from its remote counterpart
 # Configure any packages which have been unpacked but not configured, as otherwise --fix-broken might fail
