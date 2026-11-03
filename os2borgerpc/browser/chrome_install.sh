@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# SPDX-FileContributor: Danni Als, Carsten Agger, Marcus Funch, Heini Leander Ovason, Andreas Poulsen
+# SPDX-FileContributor: Danni Als, Carsten Agger, Marcus Funch, Heini Leander Ovason, Andreas Poulsen, Marc Cromme
 #
 # This script:
 # 1. Installs google-chrome
@@ -265,18 +265,18 @@ clean_up_old_trusted_google_stuff() {
     # remove trusted google keys from standard location
     rm --force /etc/apt/trusted.gpg.d/google-chrome.gpg
 
-    # remove trusted google keys from depreciated location
-    DEPRECIATED_TRUSTED_GPG=/etc/apt/trusted.gpg
-    if [ -f "$DEPRECIATED_TRUSTED_GPG" ]; then
-        DEPRECIATED_TRUSTED_FINGERPRINTS=$(gpg --no-default-keyring --keyring "$DEPRECIATED_TRUSTED_GPG" --with-colons --list-keys | awk -F: '/^pub:/ {getline; print $10}' )
+    # remove trusted google keys from deprecated location
+    DEPRECATED_TRUSTED_GPG=/etc/apt/trusted.gpg
+    if [ -f "$DEPRECATED_TRUSTED_GPG" ]; then
+        DEPRECATED_TRUSTED_FINGERPRINTS=$(gpg --no-default-keyring --keyring "$DEPRECATED_TRUSTED_GPG" --with-colons --list-keys | awk -F: '/^pub:/ {getline; print $10}' )
         GOOGLE_KEY="EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
 
-        if [ "$DEPRECIATED_TRUSTED_FINGERPRINTS" = "$GOOGLE_KEY" ]; then
+        if [ "$DEPRECATED_TRUSTED_FINGERPRINTS" = "$GOOGLE_KEY" ]; then
             # there is only one key in the deprecated trust file, and it's Googles own
-            rm --force "$DEPRECIATED_TRUSTED_GPG" "${DEPRECIATED_TRUSTED_GPG}~"
-        elif echo "$DEPRECIATED_TRUSTED_FINGERPRINTS" | grep --quite "$GOOGLE_KEY"; then
+            rm --force "$DEPRECATED_TRUSTED_GPG" "${DEPRECATED_TRUSTED_GPG}~"
+        elif echo "$DEPRECATED_TRUSTED_FINGERPRINTS" | grep --quite "$GOOGLE_KEY"; then
             # there are other keys in the trust file, remove only Google's if it exists
-            gpg --no-default-keyring --keyring "$DEPRECIATED_TRUSTED_GPG" --batch --yes --delete-keys "$GOOGLE_KEY"
+            gpg --no-default-keyring --keyring "$DEPRECATED_TRUSTED_GPG" --batch --yes --delete-keys "$GOOGLE_KEY"
         fi
     fi
 
