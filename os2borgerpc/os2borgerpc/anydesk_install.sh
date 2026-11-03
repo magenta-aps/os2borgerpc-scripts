@@ -69,14 +69,12 @@ EOF
     
     apt-get -qq update
     apt-get -qq --yes install "$DEBIAN_PACKAGE"
-    apt-cache policy "$DEBIAN_PACKAGE" # show installation sources in log
 }
 
 remove_anydesk_keyring_sources_package() {
     rm --force "$ANYDESK_APT_KEYRING" "$ANYDESK_APT_SOURCES"
     apt-get -qq update
     apt-get -qq --yes remove "$DEBIAN_PACKAGE"
-    apt-cache policy "$DEBIAN_PACKAGE" # show installation sources in log
 }
 
 # Update packages, if the package manager is in an inconsistent state, fix that first
@@ -90,3 +88,5 @@ if [ "$INSTALL" = "True" ]; then
 else
     remove_anydesk_keyring_sources_package
 fi
+
+apt-cache policy "$DEBIAN_PACKAGE" # show installation status and repo in log
