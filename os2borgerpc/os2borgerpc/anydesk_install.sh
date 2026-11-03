@@ -6,14 +6,12 @@
 #
 # SPDX-FileContributor: Marcus Funch, Marc Cromme
 #
-# http://deb.anydesk.com/howto.html
+# See installation details in http://deb.anydesk.com/howto.html
 
 INSTALL="$1"
 
 export DEBIAN_FRONTEND=noninteractive
 
-# See installation details in https://deb.anydesk.com/howto.html
-#
 # services:
 # anydesk.service
 # 
@@ -54,7 +52,13 @@ clean_up_old_trusted_anydesk_stuff() {
     rm --force --recursive /etc/anydesk/
 }
 
-install_anydesk_keyring_sources_package() {
+# Update packages, if the package manager is in an inconsistent state, fix that first
+apt-get -qq update
+apt-get -qq --yes install --fix-broken
+
+clean_up_old_trusted_anydesk_stuff
+
+if [ "$INSTALL" = "True" ]; then
     install -d -m 0755 /etc/apt/keyrings
     wget --quiet "$ANYDESK_APT_KEY_URL" && mv "$ANYDESK_APT_KEY_FILE" "$ANYDESK_APT_KEYRING"
     chmod 0644 "$ANYDESK_APT_KEYRING"
@@ -69,24 +73,10 @@ EOF
     
     apt-get -qq update
     apt-get -qq --yes install "$DEBIAN_PACKAGE"
-}
-
-remove_anydesk_keyring_sources_package() {
+else
     rm --force "$ANYDESK_APT_KEYRING" "$ANYDESK_APT_SOURCES"
     apt-get -qq update
     apt-get -qq --yes remove "$DEBIAN_PACKAGE"
-}
-
-# Update packages, if the package manager is in an inconsistent state, fix that first
-apt-get -qq update
-apt-get -qq --yes install --fix-broken
-
-clean_up_old_trusted_anydesk_stuff
-
-if [ "$INSTALL" = "True" ]; then
-    install_anydesk_keyring_sources_package
-else
-    remove_anydesk_keyring_sources_package
 fi
 
 apt-cache policy "$DEBIAN_PACKAGE" # show installation status and repo in log
