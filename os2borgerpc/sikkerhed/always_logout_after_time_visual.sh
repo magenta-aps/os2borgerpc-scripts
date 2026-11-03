@@ -60,16 +60,14 @@ REPO_NAME="os2borgerpc-gnome-extensions"
 BRANCH=main
 EXTENSION_GIT_URL=https://github.com/magenta-aps/$REPO_NAME/archive/refs/heads/${BRANCH}.zip
 
-# TODO: Consider not handling this here, and instead running install.sh with False to remove an extension. But then the repo
-# either needs to remain on disk or be downloaded anew just to delete an extension...?
-# It seems better to handle it there once for all extensions, instead of re-implementing installation/removal in every
-# single extensi1n script
-DESKTOP_FILE_NAME="logout-timer-user.desktop"
-EXTENSION_ACTIVATION_DESKTOP_FILE="/home/$SHADOW/.config/autostart/$DESKTOP_FILE_NAME"
-USER_DESKTOP_FILE="/home/user/.config/autostart/$DESKTOP_FILE_NAME"
+if [ "$(lsb_release --release --short | cut --delimiter '.' --fields 1)" -lt 24 ]; then
+  EXTENSION_NAME=$EXTENSION_NAME_OLD
+else
+  EXTENSION_NAME=$EXTENSION_NAME_NEW
+fi
 
 # CLEANUP AFTER PREVIOUS RUNS OF THIS SCRIPT
-rm --force /usr/share/os2borgerpc/logout_timer.conf /usr/share/os2borgerpc/bin/logout_timer_visual.sh /home/$SHADOW/.config/autostart/logout-timer_user.desktop
+rm --force /usr/share/os2borgerpc/logout_timer.conf /usr/share/os2borgerpc/bin/logout_timer_visual.sh /home/$SHADOW/.config/autostart/logout-timer_user.desktop /home/$SHADOW/.config/autostart/logout-timer-user.desktop
 # - This next line is handled in LOGOUT_TIMER_SESSION_CLEANUP_FILE instead
 sed --in-place "/pkill -f $(basename $LOGOUT_TIMER_ACTUAL)/d" $SESSION_CLEANUP_FILE
 sed --in-place "/pkill -f logout_timer_visual.sh/d" $SESSION_CLEANUP_FILE
@@ -84,11 +82,6 @@ else
   CHECK_FILE=$LIGHTDM_GREETER_PAM
 fi
 
-if [ "$(lsb_release --release --short | cut --delimiter '.' --fields 1)" -lt 24 ]; then
-  EXTENSION_NAME=$EXTENSION_NAME_OLD
-else
-  EXTENSION_NAME=$EXTENSION_NAME_NEW
-fi
 LOGOUT_TIMER_CONF="/usr/share/gnome-shell/extensions/$EXTENSION_NAME/config.json"
 
 if [ "$ACTIVATE" = "True" ]; then
@@ -97,7 +90,7 @@ if [ "$ACTIVATE" = "True" ]; then
 	# Fetch and install gnome extension
 	wget $EXTENSION_GIT_URL
 	unzip $BRANCH.zip
-	$REPO_NAME-$BRANCH/install.sh $EXTENSION_NAME true
+	$REPO_NAME-$BRANCH/install.sh True $EXTENSION_NAME 
 	rm --recursive $BRANCH.zip $REPO_NAME-$BRANCH
 
 	# Now overwrite the testing config with what the user inputted/defaults in this script
@@ -152,7 +145,7 @@ if [ "$ACTIVATE" = "True" ]; then
 
 	# Modify the cleanup run at logout to also kill remaining timers so they don't persist, affecting
 	# the next login
-		# Create a new script to handle cleanup after the logout timer
+	# Create a new script to handle cleanup after the logout timer
 	cat <<- EOF > $LOGOUT_TIMER_SESSION_CLEANUP_FILE
 		#!/usr/bin/env sh
 
@@ -168,14 +161,23 @@ if [ "$ACTIVATE" = "True" ]; then
 	chmod u+x $LOGOUT_TIMER_ACTUAL $LOGOUT_TIMER_ACTUAL_LAUNCHER $LOGOUT_TIMER_SESSION_CLEANUP_FILE
 
 else # Stop the timers and delete everything related to them
+
 	pkill -f "$(basename $LOGOUT_TIMER_ACTUAL)"
 	gnome-extensions disable $EXTENSION_NAME  # Note: Don't do this if we make "disable" run "gnome-session-quit --logout" as well!
 
 	sed --in-place "\@$LOGOUT_TIMER_SESSION_CLEANUP_FILE@d" $SESSION_CLEANUP_FILE
-	rm --force --recursive $LOGOUT_TIMER_ACTUAL $LOGOUT_TIMER_ACTUAL_LAUNCHER $EXTENSION_ACTIVATION_DESKTOP_FILE $USER_DESKTOP_FILE "$(dirname "$LOGOUT_TIMER_CONF")" $LOGOUT_TIMER_SESSION_CLEANUP_FILE
 
-	#	Alternate solution: Kill all processes started by user in user-cleanup.sh? Maybe that's a better idea anyway,
-	#	which we should do for everyone in the future?
+	# These are files created by install.sh in the cloned extensions repo
+	# TODO: Consider not handling this here, and instead running install.sh with False to remove an extension. But then the repo
+	# either needs to remain on disk or be downloaded anew just to delete an extension...?
+	# It seems better to handle it there once for all extensions, instead of re-implementing installation/removal in every
+	# single extension script
+	EXTENSION_ACTIVATION_DESKTOP_FILE_OLD=".config/autostart/enable-$EXTENSION_NAME_OLD.desktop"
+	EXTENSION_ACTIVATION_DESKTOP_FILE_NEW=".config/autostart/enable-$EXTENSION_NAME_NEW.desktop"
+
+	find /home/ -print0 -mindepth 1 -maxdepth 1 | xargs -0 --no-run-if-empty -I'{}' rm --force "{}/${EXTENSION_ACTIVATION_DESKTOP_FILE_OLD-error}"
+	find /home/ -print0 -mindepth 1 -maxdepth 1 | xargs -0 --no-run-if-empty -I'{}' rm --force "{}/${EXTENSION_ACTIVATION_DESKTOP_FILE_NEW-error}"
+	rm --force --recursive $LOGOUT_TIMER_ACTUAL $LOGOUT_TIMER_ACTUAL_LAUNCHER "$(dirname "$LOGOUT_TIMER_CONF")" $LOGOUT_TIMER_SESSION_CLEANUP_FILE
 
 	for f in $PAM_FILES; do
 		sed --in-place "/# OS2borgerPC Timer/d" "$f"
