@@ -336,14 +336,9 @@ else
   # Not removing the policies because Chromium may use them, and rerunning Chrome install overwrites them
   apt-get -qq --yes remove "$DEBIAN_PACKAGE"
 
-  # Clean up local config for Google Chrome
+  # Clean up local config for all Google Chrome users, including password and bookmark caches
   for HOME_USER in /home/* ; do
-      USER=$(echo "$HOME_USER" | cut -d '/' -f 3)
-      if [ "$SKELETON" = "$USER" ]; then
-          rm --force --recursive "/home/$USER/.config/google-chrome"
-      elif getent passwd "$USER"; then # clean only existing users home directory
-          rm --force --recursive "/home/$USER/.config/google-chrome"
-      fi
+      rm --force --recursive "$HOME_USER/.config/google-chrome"
   done
 
   # make sure that Google Chrome debian installed package has removed APT sources and keys as well
