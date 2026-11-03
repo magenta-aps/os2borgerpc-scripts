@@ -30,17 +30,17 @@ clean_up_old_trusted_anydesk_stuff() {
     # Clean-up after old apt-key trusted keyring install
     # remove AnyDesk from various old places it has spread
 
-    # remove trusted google keys from deprecated location
+    # remove trusted AnyDesk's keys from deprecated location
     DEPRECATED_TRUSTED_GPG=/etc/apt/trusted.gpg
     if [ -f "$DEPRECATED_TRUSTED_GPG" ]; then
         DEPRECATED_TRUSTED_FINGERPRINTS=$(gpg --no-default-keyring --keyring "$DEPRECATED_TRUSTED_GPG" --with-colons --list-keys | awk -F: '/^pub:/ {getline; print $10}' )
         ANYDESK_KEY="06B5EA2FAE208E7CDA9761DCA2FB21D5A8772835"
 
         if [ "$DEPRECATED_TRUSTED_FINGERPRINTS" = "$ANYDESK_KEY" ]; then
-            # there is only one key in the deprecated trust file, and it's Googles own
+            # there is only one key in the deprecated trust file, and it's AnyDesk's own
             rm --force "$DEPRECATED_TRUSTED_GPG" "${DEPRECATED_TRUSTED_GPG}~"
         elif echo "$DEPRECATED_TRUSTED_FINGERPRINTS" | grep --quite "$ANYDESK_KEY"; then
-            # there are other keys in the trust file, remove only Google's if it exists
+            # there are other keys in the trust file, remove only AnyDesk's if it exists
             gpg --no-default-keyring --keyring "$DEPRECATED_TRUSTED_GPG" --batch --yes --delete-keys "$ANYDESK_KEY"
         fi
     fi
