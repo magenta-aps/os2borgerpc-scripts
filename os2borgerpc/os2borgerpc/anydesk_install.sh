@@ -26,37 +26,17 @@ ANYDESK_APT_KEYRING="/etc/apt/keyrings/keys.anydesk.com.asc"
 ANYDESK_APT_SOURCES="/etc/apt/sources.list.d/anydesk.sources"
 
 
-clean_up_old_trusted_anydesk_stuff() {
-    # Clean-up after old apt-key trusted keyring install
-    # remove AnyDesk from various old places it has spread
-
-    # remove trusted AnyDesk's keys from deprecated location
-    DEPRECATED_TRUSTED_GPG=/etc/apt/trusted.gpg
-    if [ -f "$DEPRECATED_TRUSTED_GPG" ]; then
-        DEPRECATED_TRUSTED_FINGERPRINTS=$(gpg --no-default-keyring --keyring "$DEPRECATED_TRUSTED_GPG" --with-colons --list-keys | awk -F: '/^pub:/ {getline; print $10}' )
-        ANYDESK_KEY="06B5EA2FAE208E7CDA9761DCA2FB21D5A8772835"
-
-        if [ "$DEPRECATED_TRUSTED_FINGERPRINTS" = "$ANYDESK_KEY" ]; then
-            # there is only one key in the deprecated trust file, and it's AnyDesk's own
-            rm --force "$DEPRECATED_TRUSTED_GPG" "${DEPRECATED_TRUSTED_GPG}~"
-        elif echo "$DEPRECATED_TRUSTED_FINGERPRINTS" | grep --quite "$ANYDESK_KEY"; then
-            # there are other keys in the trust file, remove only AnyDesk's if it exists
-            gpg --no-default-keyring --keyring "$DEPRECATED_TRUSTED_GPG" --batch --yes --delete-keys "$ANYDESK_KEY"
-        fi
-    fi
-
-    # AnyDesk apt sources can be in old places too
-    rm --force /etc/apt/sources.list.d/anydesk-stable.list
-
-    # AnyDesk debian packages caches previous installations here, removing the files
-    rm --force --recursive /etc/anydesk/
-}
+# Clean-up after old apt-key trusted keyring install
+# remove trusted AnyDesk's keys from deprecated location
+# AnyDesk apt source lists can be in old places too
+rm --force /etc/apt/trusted.gpg /etc/apt/sources.list.d/anydesk-stable.list
+# AnyDesk debian packages caches previous installations in /etc
+rm --force --recursive /etc/anydesk/
 
 # Update packages, if the package manager is in an inconsistent state, fix that first
 apt-get -qq update
 apt-get -qq --yes install --fix-broken
 
-clean_up_old_trusted_anydesk_stuff
 
 if [ "$INSTALL" = "True" ]; then
     install -d -m 0755 /etc/apt/keyrings
@@ -78,5 +58,3 @@ else
     apt-get -qq update
     apt-get -qq --yes remove "$DEBIAN_PACKAGE"
 fi
-
-apt-cache policy "$DEBIAN_PACKAGE" # show installation status and repo in log
