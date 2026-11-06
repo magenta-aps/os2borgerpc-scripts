@@ -28,7 +28,7 @@ if ! grep --quiet "Dpkg::Lock" /etc/apt/apt.conf.d/local; then
 	   "--force-confdef";
 	   "--force-confold";
 	};
-	Dpkg::Lock {Timeout "300";};
+	Dpkg::Lock {Timeout "900";};
 EOF
 fi
 
