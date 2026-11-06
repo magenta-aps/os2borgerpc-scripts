@@ -56,6 +56,14 @@ EOF
 set -ex
 
 if [ "$INSTALL" = "True" ]; then
+    # Fail early if Secure Boot is enabled. Assumes mokutil is installed if secure boot is enabled.
+    if command -v mokutil > /dev/null && mokutil --sb-state | grep "enabled"; then
+        printf "%s\n" "Secure boot appears to be enabled. DisplayLink cannot currently be installed noninteractively if Secure Boot is enabled, creating an error in the packaging system." \
+                      "This is a result of how third party kernel modules are added to the kernel when secure boot is enabled, and not really a problem with DisplayLink itself." \
+                      "Exiting."
+        exit 1
+    fi
+
     echo "Installing Synaptics Displaylink debian package '$DEB_PACKAGE_DRIVER'"
 
     TMP_DIR="$(mktemp -t -d 'synaptics-displaylink_XXXXXX')"
