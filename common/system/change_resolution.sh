@@ -23,8 +23,15 @@ run_xrandr() {
 
   export DISPLAY=:0
   export XAUTHORITY=/home/$USR/.Xauthority
-  echo "The valid resolutions are shown on the left in the list below:"
-  xrandr
+  if [ -f /usr/bin/xrandr ]; then
+    echo "Trying to run xrandr"
+    echo "If it succeeds, the valid resolutions are shown on the left in the list below:"
+    if ! xrandr; then
+      echo "xrandr failed to run. Maybe no monitors are connected?"
+    fi
+  else
+    echo "xrandr wasn't found. Skipping that part."
+  fi
 }
 
 if [ "$2" != "" ] && [ "$ACTIVATE" = "True" ]; then
@@ -43,4 +50,5 @@ EOF
 elif [ "$ACTIVATE" = "False" ]; then
   rm --force $RESOLUTION_FILE
 fi
-run_xrandr
+# The script shouldn't error if xrandr fails, e.g. because no monitors are connected.
+run_xrandr || exit 0
