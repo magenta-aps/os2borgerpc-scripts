@@ -30,6 +30,7 @@ ANYDESK_APT_SOURCES="/etc/apt/sources.list.d/anydesk.sources"
 # remove trusted AnyDesk's keys from deprecated location
 # AnyDesk apt source lists can be in old places too
 rm --force /etc/apt/trusted.gpg /etc/apt/sources.list.d/anydesk-stable.list
+
 # AnyDesk debian packages caches previous installations in /etc
 rm --force --recursive /etc/anydesk/
 
@@ -40,7 +41,7 @@ apt-get -qq --yes install --fix-broken
 
 if [ "$INSTALL" = "True" ]; then
     install -d -m 0755 /etc/apt/keyrings
-    wget --quiet "$ANYDESK_APT_KEY_URL" && mv "$ANYDESK_APT_KEY_FILE" "$ANYDESK_APT_KEYRING"
+    wget --quiet --output-document "$ANYDESK_APT_KEYRING" "$ANYDESK_APT_KEY_URL"
     chmod 0644 "$ANYDESK_APT_KEYRING"
 
     cat << 'EOF' > "$ANYDESK_APT_SOURCES"
