@@ -290,7 +290,6 @@ if [ "$INSTALL" = "True" ]; then
   # 2026-08: Prevent popup on first run about a service agreement related to AVC:
   # https://www.google.com/chrome/terms/
   # Unfortunately it appears like there's no enterprise policy for this yet, which would be better.
-  # Users created after this script did run last time, will get an popup.
   mkdir --parents "$BROWSER_HOME"
   touch "$BROWSER_HOME/EULA Accepted"
 
