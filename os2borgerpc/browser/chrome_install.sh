@@ -265,7 +265,7 @@ DEBIAN_PACKAGE_URL="https://dl.google.com/linux/direct/$DEBIAN_PACKAGE_FILE"
 
 # Remove trusted google keys from standard location google-chrome.gpg
 # and remove deprecated location trusted.gpg
-rm --force /etc/apt/trusted.gpg.d/google-chrome.gpg /etc/apt/trusted.gpg
+rm --force /etc/apt/trusted.gpg.d/google-chrome.gpg /etc/apt/trusted.gpg /etc/apt/trusted.gpg~
 
 # Remove Chrome Google deprecated sources list and installation caches placed in /etc
 # This creates a fresh /etc/apt/sources.list.d/google-chrome.list during deb package install
@@ -278,7 +278,7 @@ apt-get -qq --yes install --fix-broken
 if [ "$INSTALL" = "True" ]; then
 
   # downloading and installing debian package directly from google distribution
-  wget "$DEBIAN_PACKAGE_URL"
+  wget --quiet "$DEBIAN_PACKAGE_URL"
   # must force ' --reinstall', otherwise an existing deb package is not re-configured
   # this is needed to place /etc/apt/sources.list.d/google-chrome.sources
   apt-get -qq --yes install --reinstall "./$DEBIAN_PACKAGE_FILE" # notice: './' forces file system package install
@@ -305,6 +305,7 @@ if [ "$INSTALL" = "True" ]; then
 else
   # Not removing the policies because Chromium may use them, and rerunning Chrome install overwrites them
   apt-get -qq --yes remove "$DEBIAN_PACKAGE"
+  rm --force --recursive "$BROWSER_HOME"
 
   # Clean up local config for all Google Chrome users, including password and bookmark caches
   for HOME_USER in /home/* ; do
