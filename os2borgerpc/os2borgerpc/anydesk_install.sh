@@ -25,12 +25,6 @@ ANYDESK_APT_KEY_URL="https://keys.anydesk.com/repos/$ANYDESK_APT_KEY_FILE"
 ANYDESK_APT_KEYRING="/etc/apt/keyrings/keys.anydesk.com.asc"
 ANYDESK_APT_SOURCES="/etc/apt/sources.list.d/anydesk.sources"
 
-
-# Clean-up after old apt-key trusted keyring install
-# remove trusted AnyDesk's keys from deprecated location
-# AnyDesk apt source lists can be in old places too
-rm --force /etc/apt/trusted.gpg /etc/apt/sources.list.d/anydesk-stable.list
-
 # AnyDesk debian packages caches previous installations in /etc
 rm --force --recursive /etc/anydesk/
 
