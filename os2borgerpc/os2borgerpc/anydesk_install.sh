@@ -4,24 +4,52 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# SPDX-FileContributor: Marcus Funch
+# SPDX-FileContributor: Marcus Funch, Marc Cromme
 #
-# http://deb.anydesk.com/howto.html
+# See installation details in http://deb.anydesk.com/howto.html
 
 INSTALL="$1"
 
 export DEBIAN_FRONTEND=noninteractive
-ANYDESK_APT_SOURCE="/etc/apt/sources.list.d/anydesk-stable.list"
+
+# services:
+# anydesk.service
+# 
+# processes:
+# root /usr/bin/anydesk --service
+# user /usr/bin/anydesk --tray
+
+DEBIAN_PACKAGE="anydesk"
+ANYDESK_APT_KEY_FILE="DEB-GPG-KEY"
+ANYDESK_APT_KEY_URL="https://keys.anydesk.com/repos/$ANYDESK_APT_KEY_FILE"
+ANYDESK_APT_KEYRING="/etc/apt/keyrings/keys.anydesk.com.asc"
+ANYDESK_APT_SOURCES="/etc/apt/sources.list.d/anydesk.sources"
+
+# AnyDesk debian packages caches previous installations in /etc
+rm --force --recursive /etc/anydesk/
+
+# Update packages, if the package manager is in an inconsistent state, fix that first
+apt-get -qq update
+apt-get -qq --yes install --fix-broken
+
 
 if [ "$INSTALL" = "True" ]; then
+    install -d -m 0755 /etc/apt/keyrings
+    wget --quiet --output-document "$ANYDESK_APT_KEYRING" "$ANYDESK_APT_KEY_URL"
+    chmod 0644 "$ANYDESK_APT_KEYRING"
 
-    wget -qO - https://keys.anydesk.com/repos/DEB-GPG-KEY | apt-key add -
-    echo "deb http://deb.anydesk.com/ all main" > $ANYDESK_APT_SOURCE
-
+    cat << 'EOF' > "$ANYDESK_APT_SOURCES"
+Types: deb
+URIs: https://deb.anydesk.com
+Suites: all
+Components: main
+Signed-By: /etc/apt/keyrings/keys.anydesk.com.asc
+EOF
+    
     apt-get -qq update
-    apt-get -qq --yes install anydesk
+    apt-get -qq --yes install "$DEBIAN_PACKAGE"
 else
-    # Note: Not currently removing the signing key
-    apt-get -qq --yes remove anydesk
-    rm $ANYDESK_APT_SOURCE
+    rm --force "$ANYDESK_APT_KEYRING" "$ANYDESK_APT_SOURCES"
+    apt-get -qq update
+    apt-get -qq --yes remove "$DEBIAN_PACKAGE"
 fi
