@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# SPDX-FileContributor: Danni Als, Carsten Agger, Marcus Funch, Heini Leander Ovason, Andreas Poulsen
+# SPDX-FileContributor: Danni Als, Carsten Agger, Marcus Funch, Heini Leander Ovason, Andreas Poulsen, Marc Cromme
 #
 # This script:
 # 1. Installs google-chrome
@@ -255,23 +255,41 @@ DESKTOP_FILE_PATH_2=/home/$SKELETON/$DESKTOP/google-chrome.desktop
 DESKTOP_FILE_PATH_3=/home/$SKELETON/.config/autostart/chrome.desktop
 FILES="$DESKTOP_FILE_PATH_1 $DESKTOP_FILE_PATH_2 $DESKTOP_FILE_PATH_3"
 
-PACKAGE="google-chrome-stable"
+DEBIAN_PACKAGE="google-chrome-stable"
+DEBIAN_PACKAGE_FILE="google-chrome-stable_current_amd64.deb"
+DEBIAN_PACKAGE_URL="https://dl.google.com/linux/direct/$DEBIAN_PACKAGE_FILE"
+
+
+# Clean-up after old apt-key trusted keyring install
+# remove Chrome Google keys from various old places they have spread
+
+# Remove trusted google keys from standard location google-chrome.gpg
+# and remove deprecated location trusted.gpg
+rm --force /etc/apt/trusted.gpg.d/google-chrome.gpg /etc/apt/trusted.gpg /etc/apt/trusted.gpg~
+
+# Remove Chrome Google deprecated sources list and installation caches placed in /etc
+# This creates a fresh /etc/apt/sources.list.d/google-chrome.list during deb package install
+rm --force /etc/apt/sources.list.d/google-chrome.list /etc/default/google-chrome
+
+# Update packages, if the package manager is in an inconsistent state, fix that first
+apt-get -qq update
+apt-get -qq --yes install --fix-broken
 
 if [ "$INSTALL" = "True" ]; then
 
-  wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key add -
-  echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
-  apt-get -qq update
-  # If the package manager is in an inconsistent state fix that first
-  apt-get -qq --yes install --fix-broken
-  apt-get -qq --yes install $PACKAGE
+  # downloading and installing debian package directly from google distribution
+  wget --quiet "$DEBIAN_PACKAGE_URL"
+  # must force ' --reinstall', otherwise an existing deb package is not re-configured
+  # this is needed to place /etc/apt/sources.list.d/google-chrome.sources
+  apt-get -qq --yes install --reinstall "./$DEBIAN_PACKAGE_FILE" # notice: './' forces file system package install
+  rm --force "$DEBIAN_PACKAGE_FILE"
+  apt-get -qq update # Google Chrome package installs also signed sources for usual upgrades
 
   setup_policies
 
   # 2026-08: Prevent popup on first run about a service agreement related to AVC:
-  #          https://www.google.com/chrome/terms/
-  #          Unfortunately it appears like there's no enterprise policy for this,
-  #          yet, which would be better
+  # https://www.google.com/chrome/terms/
+  # Unfortunately it appears like there's no enterprise policy for this yet, which would be better.
   mkdir --parents "$BROWSER_HOME"
   touch "$BROWSER_HOME/EULA Accepted"
 
@@ -283,8 +301,18 @@ if [ "$INSTALL" = "True" ]; then
   # shellcheck disable=SC2086 # We want to split the files back into separate arguments
   add_to_desktop_files "--simulate-outdated-no-au='Tue, 31 Dec 2099 23:59:59 GMT'" $FILES
   dconf update # Extra insurance that the change takes effect
+
 else
-  # Not removing the policies because Chromium may use them, and rerunning Chrome - Install overwrites them anyway.
-  apt-get -qq --yes remove $PACKAGE
+  # Not removing the policies because Chromium may use them, and rerunning Chrome install overwrites them
+  apt-get -qq --yes remove "$DEBIAN_PACKAGE"
   rm --force --recursive "$BROWSER_HOME"
+
+  # Clean up local config for all Google Chrome users, including password and bookmark caches
+  for HOME_USER in /home/* ; do
+      rm --force --recursive "$HOME_USER/.config/google-chrome"
+  done
+
+  # make sure that Google Chrome debian installed package has removed APT sources and keys as well
+  rm --force /etc/apt/sources.list.d/google-chrome.sources  /usr/share/keyrings/google-chrome.gpg /etc/default/google-chrome
+
 fi
