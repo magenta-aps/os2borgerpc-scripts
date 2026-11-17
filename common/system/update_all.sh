@@ -21,16 +21,31 @@
 
 set -ex
 
-# Fix dpkg settings to avoid interactivity.
-if ! grep --quiet "Dpkg::Lock" /etc/apt/apt.conf.d/local; then
-  cat <<- EOF > /etc/apt/apt.conf.d/local
-	Dpkg::Options {
-	   "--force-confdef";
-	   "--force-confold";
-	};
-	Dpkg::Lock {Timeout "300";};
-EOF
-fi
+# Update dpkg settings if necessary
+# INFO: If changes are added to the images, consider adding them to update-all.sh, or vice versa.
+
+# NOTE: Ensure the timeout it always updated.
+# The file may not exist at this point, so suppress the error
+sed --in-place "/Dpkg::Lock {.*Timeout ".*"/d" /etc/apt/apt.conf.d/local || true
+echo 'Dpkg::Lock { Timeout "900"; };' >> /etc/apt/apt.conf.d/local
+
+add_apt_config_if_missing() {
+  CHECK=$1
+  VALUE=$2
+
+  if ! grep --quiet "$CHECK" /etc/apt/apt.conf.d/local; then
+		cat <<- EOF >> /etc/apt/apt.conf.d/local
+		$VALUE
+		EOF
+	fi
+}
+
+add_apt_config_if_missing "Dpkg::Options" 'Dpkg::Options {
+    "--force-confdef";
+    "--force-confold";
+};'
+add_apt_config_if_missing "ConfigurePending" 'Dpkg { ConfigurePending "true"; };'
+add_apt_config_if_missing "Fix-Broken" 'APT { Get { Fix-Broken "true"; }; };'
 
 # Stop Debconf from doing anything
 export DEBIAN_FRONTEND=noninteractive
