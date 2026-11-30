@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# SPDX-FileContributor: Alexander Faithful
+# SPDX-FileContributor: Alexander Faithful, Andreas Poulsen
 #
 # SYNOPSIS
 #    grub_set_password.py PASSWORD
@@ -17,6 +17,7 @@
 #    It takes one mandatory parameter: the password to use. (The GRUB username
 #    associated with this password will always be "superuser".)
 
+import platform
 
 from os import chmod, rename, urandom
 from sys import argv, exit
@@ -77,6 +78,11 @@ index 68700d9..b8ef18d
    if [ "$quick_boot" = 1 ]; then
        echo "   recordfail" | sed "s/^/$submenu_indentation/"
 """  # noqa W291,E501
+
+# Due to the removal of some unnecessary spaces, the diff needs to be
+# slightly different in 26.04 or later versions
+if platform.freedesktop_os_release()["VERSION_ID"] >= "26.04":
+    diff = diff.replace("fi      ", "fi")
 
 
 def main():
